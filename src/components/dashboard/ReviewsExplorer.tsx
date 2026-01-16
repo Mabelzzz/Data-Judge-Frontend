@@ -6,7 +6,7 @@ import { SentimentBadge } from "@/components/common/SentimentBadge";
 import { TopicBadge } from "@/components/common/TopicBadge";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-import { Review } from "@/lib/mockData";
+import { Review } from "@/data/reviews/reviews-data";
 import { cn } from "@/lib/utils";
 
 interface ReviewsExplorerProps {
@@ -48,7 +48,7 @@ export function ReviewsExplorer({ reviews, title = "รีวิวทั้ง�
       <div className="p-6">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
           <h3 className="text-lg font-semibold">{title}</h3>
-          
+
           <div className="flex items-center gap-2">
             <div className="relative flex-1 sm:w-64">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
@@ -126,8 +126,8 @@ export function ReviewsExplorer({ reviews, title = "รีวิวทั้ง�
                     </div>
                     <div className="flex items-center gap-2 flex-shrink-0">
                       {review.sentiment && (
-                        <SentimentBadge 
-                          sentiment={review.sentiment} 
+                        <SentimentBadge
+                          sentiment={review.sentiment}
                           confidence={review.confidence}
                           showLabel={false}
                           size="sm"
@@ -140,7 +140,7 @@ export function ReviewsExplorer({ reviews, title = "รีวิวทั้ง�
                       )}
                     </div>
                   </div>
-                  
+
                   <AnimatePresence>
                     {expandedReview === review.id && (
                       <motion.div
@@ -156,12 +156,12 @@ export function ReviewsExplorer({ reviews, title = "รีวิวทั้ง�
                               <TopicBadge key={topicId} topicId={topicId} size="sm" />
                             ))}
                           </div>
-                          
+
                           {review.keywords && review.keywords.length > 0 && (
                             <div className="flex flex-wrap items-center gap-2">
                               <span className="text-sm text-muted-foreground">คีย์เวิร์ด:</span>
                               {review.keywords.map((keyword, i) => (
-                                <span 
+                                <span
                                   key={i}
                                   className="px-2 py-0.5 text-xs rounded-full bg-muted/50 text-muted-foreground"
                                 >
@@ -170,7 +170,7 @@ export function ReviewsExplorer({ reviews, title = "รีวิวทั้ง�
                               ))}
                             </div>
                           )}
-                          
+
                           <div className="flex items-center gap-4 mt-3 text-xs text-muted-foreground">
                             <span>วันที่: {new Date(review.createdAt).toLocaleDateString('th-TH')}</span>
                             {review.confidence && (

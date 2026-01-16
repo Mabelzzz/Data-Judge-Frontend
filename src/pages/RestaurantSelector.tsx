@@ -8,7 +8,7 @@ import { PageShell } from "@/components/common/PageShell";
 import { GlassCard } from "@/components/common/GlassCard";
 import { EmptyState } from "@/components/common/EmptyState";
 import { Header } from "@/components/layout/Header";
-import { mockRestaurants, Restaurant } from "@/lib/mockData";
+import { mockRestaurants, Restaurant } from "@/data/reviews/reviews-data";
 import { cn } from "@/lib/utils";
 import { useToast } from "@/hooks/use-toast";
 
@@ -30,7 +30,7 @@ const item = {
 function SentimentBar({ positive, negative, neutral }: { positive: number; negative: number; neutral: number }) {
   const total = positive + negative + neutral;
   if (total === 0) return null;
-  
+
   const posPercent = (positive / total) * 100;
   const neuPercent = (neutral / total) * 100;
   const negPercent = (negative / total) * 100;
@@ -46,12 +46,12 @@ function SentimentBar({ positive, negative, neutral }: { positive: number; negat
 
 function RestaurantCard({ restaurant }: { restaurant: Restaurant }) {
   const navigate = useNavigate();
-  
+
   const formatDate = (dateStr?: string) => {
     if (!dateStr) return 'ยังไม่มีข้อมูล';
     const date = new Date(dateStr);
-    return date.toLocaleDateString('th-TH', { 
-      day: 'numeric', 
+    return date.toLocaleDateString('th-TH', {
+      day: 'numeric',
       month: 'short',
       hour: '2-digit',
       minute: '2-digit'
@@ -82,7 +82,7 @@ function RestaurantCard({ restaurant }: { restaurant: Restaurant }) {
             <span className="text-muted-foreground">รีวิวทั้งหมด</span>
             <span className="font-medium text-foreground">{restaurant.reviewCount} รายการ</span>
           </div>
-          
+
           {restaurant.overallSentiment && (
             <div>
               <div className="flex items-center justify-between text-xs mb-1">
@@ -93,7 +93,7 @@ function RestaurantCard({ restaurant }: { restaurant: Restaurant }) {
               <SentimentBar {...restaurant.overallSentiment} />
             </div>
           )}
-          
+
           <div className="flex items-center gap-2 text-xs text-muted-foreground pt-2 border-t border-border/30">
             <Clock className="w-3 h-3" />
             <span>วิเคราะห์ล่าสุด: {formatDate(restaurant.lastAnalysisAt)}</span>
@@ -117,7 +117,7 @@ export default function RestaurantSelector() {
   const [restaurants, setRestaurants] = useState<Restaurant[]>(mockRestaurants);
   const { toast } = useToast();
 
-  const filteredRestaurants = restaurants.filter(r => 
+  const filteredRestaurants = restaurants.filter(r =>
     r.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
     r.location.toLowerCase().includes(searchQuery.toLowerCase()) ||
     r.cuisine.toLowerCase().includes(searchQuery.toLowerCase())
@@ -134,7 +134,7 @@ export default function RestaurantSelector() {
   return (
     <PageShell backgroundVariant="dashboard">
       <Header />
-      
+
       <div className="container mx-auto px-4 pt-32 pb-16">
         <motion.div
           className="text-center mb-12"
@@ -199,7 +199,7 @@ export default function RestaurantSelector() {
             variant="search"
             title="ไม่พบร้านอาหาร"
             description={
-              searchQuery 
+              searchQuery
                 ? "ลองค้นหาด้วยคำอื่น หรือเพิ่มร้านใหม่"
                 : "ยังไม่มีร้านอาหารในระบบ กดปุ่มด้านล่างเพื่อเพิ่มร้านใหม่หรือโหลดข้อมูลตัวอย่าง"
             }

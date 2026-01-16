@@ -1,7 +1,7 @@
 import { motion } from "framer-motion";
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, Cell, Legend } from "recharts";
 import { GlassCard } from "@/components/common/GlassCard";
-import { TopicSentiment } from "@/lib/mockData";
+import { TopicSentiment } from "@/data/reviews/reviews-data";
 import { R } from "node_modules/framer-motion/dist/types.d-a9pt5qxk";
 
 interface TopicBarChartProps {

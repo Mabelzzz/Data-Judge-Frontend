@@ -1,7 +1,7 @@
 import { motion } from "framer-motion";
 import { AlertTriangle, Eye, ThumbsUp, ChevronRight } from "lucide-react";
 import { GlassCard } from "@/components/common/GlassCard";
-import { TopicSentiment, TOPICS } from "@/lib/mockData";
+import { TopicSentiment, TOPICS } from "@/data/reviews/reviews-data";
 import { cn } from "@/lib/utils";
 
 interface PriorityColumnsProps {

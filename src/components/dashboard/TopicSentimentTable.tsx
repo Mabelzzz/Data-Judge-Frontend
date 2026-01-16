@@ -1,7 +1,7 @@
 import { motion } from "framer-motion";
 import { TrendingUp, TrendingDown, Minus } from "lucide-react";
 import { GlassCard } from "@/components/common/GlassCard";
-import { TopicSentiment, TOPICS } from "@/lib/mockData";
+import { TopicSentiment, TOPICS } from "@/data/reviews/reviews-data";
 import { cn } from "@/lib/utils";
 import {
   Table,
@@ -44,7 +44,7 @@ export function TopicSentimentTable({ data, title = "ตารางความ
                 <TableHead className="text-center text-neutral">เฉยๆ</TableHead>
                 <TableHead className="text-center text-destructive">ไม่พอใจ</TableHead>
                 <TableHead className="text-center text-muted-foreground">รวม</TableHead>
-                <TableHead className="text-muted-foreground">สัดส่วน</TableHead>
+                <TableHead className="text-center text-muted-foreground">สัดส่วน</TableHead>
                 <TableHead className="text-center text-muted-foreground">แนวโน้ม</TableHead>
               </TableRow>
             </TableHeader>
@@ -109,7 +109,7 @@ export function TopicSentimentTable({ data, title = "ตารางความ
                         />
                       </div>
                     </TableCell>
-                    <TableCell className="text-center">
+                    <TableCell className="text-center flex items-center justify-center">
                       {getTrendIcon(topic)}
                     </TableCell>
                   </motion.tr>

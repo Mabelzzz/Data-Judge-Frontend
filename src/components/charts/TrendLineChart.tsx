@@ -1,6 +1,6 @@
 import { LineChart, Line, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid } from "recharts";
 import { GlassCard } from "@/components/common/GlassCard";
-import { trendData } from "@/lib/mockData";
+import { trendData } from "@/data/reviews/reviews-data";
 import { R } from "node_modules/framer-motion/dist/types.d-a9pt5qxk";
 
 interface TrendLineChartProps {

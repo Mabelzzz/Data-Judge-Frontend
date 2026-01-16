@@ -1,6 +1,6 @@
 import { cn } from "@/lib/utils";
 import { motion } from "framer-motion";
-import { TOPICS } from "@/lib/mockData";
+import { TOPICS } from "@/data/reviews/reviews-data";
 
 interface TopicBadgeProps {
   topicId: string;
