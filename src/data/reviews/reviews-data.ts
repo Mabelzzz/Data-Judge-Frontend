@@ -6,12 +6,13 @@ import {
   Sparkles,
   Zap,
   Leaf,
+  CookingPot,
 } from "lucide-react";
 
-import oishiReviews from "@/data/reviews/out_array_json/oishi_eaterium_mock_reviews.array.json";
-import hotpotReviews from "@/data/reviews/out_array_json/hot_pot_man_mock_reviews.array.json";
-import momoReviews from "@/data/reviews/out_array_json/momo_mock_reviews.array.json";
-import bbqReviews from "@/data/reviews/out_array_json/bbq_plaza_mock_reviews.array.json";
+import oishiReviews from "@/data/reviews/out_array_json2/oishi_eaterium_mock_reviews.array.json";
+import hotpotReviews from "@/data/reviews/out_array_json2/hot_pot_man_mock_reviews.array.json";
+import momoReviews from "@/data/reviews/out_array_json2/momo_mock_reviews.array.json";
+import bbqReviews from "@/data/reviews/out_array_json2/bbq_plaza_mock_reviews.array.json";
 
 /** ✅ keep this (you already use it) */
 const REVIEWS_BY_NAME = {
@@ -100,10 +101,10 @@ export const TOPICS = [
   { id: "taste",    name: "Taste",    nameTh: "รสชาติ",     icon: Soup },
   { id: "location", name: "Location", nameTh: "ทำเลที่ตั้ง", icon: Leaf },
   { id: "price",    name: "Price",    nameTh: "ราคา",       icon: BadgeDollarSign },
-  { id: "portion",  name: "Portion",  nameTh: "ปริมาณ",     icon: Zap },
-  { id: "cleanliness", name: "Cleanliness", nameTh: "ความสะอาด", icon: Sparkles },
+  { id: "portion",  name: "Portion",  nameTh: "ปริมาณ",     icon: CookingPot },
+  // { id: "cleanliness", name: "Cleanliness", nameTh: "ความสะอาด", icon: Sparkles },
   { id: "speed",       name: "Speed",       nameTh: "ความรวดเร็ว", icon: Zap },
-  { id: "ambiance",    name: "Ambiance",    nameTh: "บรรยากาศ", icon: Leaf },
+  { id: "ambient",    name: "ambient",    nameTh: "บรรยากาศ", icon: Leaf },
 ];
 
 /** ✅ keep external dataset (used by list page) */
@@ -180,16 +181,12 @@ function keywordsToTopics(keywords?: string[]): string[] {
     taste: "taste",
     service: "service",
     price: "price",
-    cleanliness: "cleanliness",
     speed: "speed",
-    ambiance: "ambiance",
-    ambience: "ambiance",
-    atmosphere: "ambiance",
+    quality: "quality",     // คุณภาพอาหาร -> รสชาติ/คุณภาพ
+    portion: "portion",     // ปริมาณ/ความคุ้ม -> ราคา/Value
+    location: "location",
+    ambient: "ambient",
 
-    // dataset extra -> mapped
-    quality: "taste",     // คุณภาพอาหาร -> รสชาติ/คุณภาพ
-    portion: "price",     // ปริมาณ/ความคุ้ม -> ราคา/Value
-    location: "ambiance", // ทำเล/ที่ตั้ง -> ประสบการณ์/บรรยากาศ (fallback)
   };
 
   const out = new Set<string>();

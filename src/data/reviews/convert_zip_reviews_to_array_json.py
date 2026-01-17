@@ -72,8 +72,8 @@ def slugify(name: str) -> str:
 
 
 def main(
-    zip_path: str = "data.zip",
-    out_dir: str = "out_array_json",
+    zip_path: str = "data2.zip",
+    out_dir: str = "out_array_json22",
 ):
     if not os.path.exists(zip_path):
         raise SystemExit(f"❌ ZIP not found: {zip_path}")

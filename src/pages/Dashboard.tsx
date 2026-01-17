@@ -39,40 +39,82 @@ import {
 import { useToast } from "@/hooks/use-toast";
 
 import { buildEvidence } from "@/lib/insight/evidence";
-import { ingestEvidence, askChat } from "@/lib/insight/insightsClient";
 import { useEffect, useMemo, useState } from "react";
 
-const SUMMARY_QUESTION = `
-สรุปผลวิเคราะห์ร้านนี้แบบ "ใช้งานได้จริง" และตอบเป็น JSON เท่านั้น:
-{
-  "overview": "สรุปภาพรวม 3-5 บรรทัด",
-  "issues": ["ปัญหาหลัก 3-6 ข้อ แบบสั้น ชัด"],
-  "strengths": ["จุดแข็ง 3-6 ข้อ แบบสั้น ชัด"]
+/** ============================
+ *  ✅ MOCK summaries only (no backend pulling)
+ *  ============================ */
+type AiSummaryShape = {
+  overview: string;
+  issues: string[];
+  strengths: string[];
+  meta?: {
+    restaurantName?: string;
+    total?: number;
+  };
+};
+
+const MOCK_SUMMARY_BY_RESTAURANT: Record<string, AiSummaryShape> = {
+  "BBQ-Plaza": {
+    overview:
+      "ร้าน BBQ-Plaza มีรายได้เฉลี่ยต่อคนละ 2,500 บาท ต้องลดราคาอาหารเพื่อเพิ่มยอดขาย โดยเฉพาะอย่างยิ่งอาหารประเภทปิ้งย่างที่มีราคาแพงกว่า",
+    issues: [
+      "รายได้เฉลี่ยต่อคนน้อยกว่าร้านอื่น ทำให้ต้องพิจารณากลยุทธ์ราคา/โปรฯ เพื่อเพิ่มยอดขาย",
+      "เมนูปิ้งย่างบางรายการราคาสูง และยังขาดการปรับเมนูให้ตรงความชอบลูกค้าบางกลุ่ม",
+      "ประสบการณ์บริการไม่สม่ำเสมอในบางช่วงเวลา",
+      "บรรยากาศ/การจัดการพื้นที่อาจไม่ตอบโจทย์ลูกค้าบางกลุ่ม",
+      "ความเร็วในการเสิร์ฟบางช่วงยังทำให้ลูกค้ารู้สึกต้องรอนาน",
+    ],
+    strengths: [
+      "คุณภาพและรสชาติของเมนูปิ้งย่างเป็นจุดแข็ง",
+      "บางช่วงพนักงานบริการดีและเร็ว",
+      "มีการใช้เครื่องมือช่วยอำนวยความสะดวก เช่น QR code",
+      "ภาพรวมร้านมีศักยภาพในการปรับเมนู/โปรฯ ให้ทำยอดได้มากขึ้น",
+    ],
+  },
+
+  "โออิชิเอทอเรียมเซ็นทรัลเวสต์เกต": {
+    overview:
+      "ร้านโออิชิเอทอเรียมเซ็นทรัลเวสต์เกตมี overall score 6.60 โดยรีวิวเชิงลบมักพูดถึงปริมาณอาหารลดลงแต่ราคาเท่าเดิม ควรโฟกัสการยกระดับบริการและคุณภาพให้สม่ำเสมอเพื่อรักษาความเชื่อมั่นลูกค้า",
+    issues: [
+      "ปริมาณอาหาร/ความคุ้มค่าไม่สอดคล้องกับราคาในมุมมองลูกค้าบางส่วน",
+      "ความหลากหลายของตัวเลือกอาหารยังไม่ตอบโจทย์บางกลุ่ม",
+      "ประสบการณ์บริการไม่สม่ำเสมอในบางช่วง",
+    ],
+    strengths: [
+      "คุณภาพอาหารโดยรวมเป็นจุดแข็ง",
+      "แบรนด์มีฐานลูกค้าที่คาดหวังสูงและพร้อมกลับมา หากประสบการณ์ดีขึ้น",
+      "มีโอกาสพัฒนาประสบการณ์ด้วยกระบวนการ/รูปแบบบริการใหม่ ๆ",
+    ],
+  },
+};
+
+function pickMockSummary(
+  restaurantName: string,
+  totalReviews: number
+): AiSummaryShape {
+  const base =
+    MOCK_SUMMARY_BY_RESTAURANT[restaurantName] ??
+    MOCK_SUMMARY_BY_RESTAURANT["BBQ-Plaza"];
+
+  return {
+    ...base,
+    meta: { restaurantName, total: totalReviews },
+  };
 }
-ห้ามใส่ข้อความนอก JSON
-`.trim();
 
-function tryParseJsonAnswer(text: string) {
-  // พยายาม parse ตรง ๆ ก่อน
-  try {
-    return JSON.parse(text);
-  } catch {}
-
-  // เผื่อโมเดลใส่ข้อความอื่น ๆ ครอบมา → ดึงช่วง {...}
-  const m = text.match(/\{[\s\S]*\}/);
-  if (m) {
-    try {
-      return JSON.parse(m[0]);
-    } catch {}
-  }
-  return null;
+function hasMeaningfulSummary(x: any) {
+  if (!x) return false;
+  if (typeof x.overview !== "string" || x.overview.trim().length < 5) return false;
+  if (!Array.isArray(x.issues) || !Array.isArray(x.strengths)) return false;
+  const bullets = (x.issues?.length ?? 0) + (x.strengths?.length ?? 0);
+  return bullets > 0 || x.overview.trim().length > 20;
 }
 
 export default function Dashboard() {
   const { id } = useParams<{ id: string }>();
   const { toast } = useToast();
 
-  // ✅ FIX LOOP: memoize restaurant + reviews (เดิมคำนวณทุก render)
   const restaurant = useMemo(() => {
     return mockRestaurants.find((r) => r.id === id);
   }, [id]);
@@ -81,14 +123,15 @@ export default function Dashboard() {
     return mockReviews.filter((r) => r.restaurantId === id);
   }, [id]);
 
-  // Generate mock analysis
   const analysis = useMemo(() => {
     if (!id) return null;
     return generateMockAnalysis(id);
   }, [id]);
 
-  const [aiSummary, setAiSummary] = useState<any>(null);
-  const [aiLoading, setAiLoading] = useState(false);
+  const [aiSummary, setAiSummary] = useState<AiSummaryShape | null>(null);
+
+  // ✅ This will be true when we show mock (and false when user has cached real summary)
+  const [aiIsMock, setAiIsMock] = useState(false);
 
   const evidence = useMemo(() => {
     if (!restaurant || !analysis) return null;
@@ -96,90 +139,46 @@ export default function Dashboard() {
   }, [restaurant, analysis, reviews]);
 
   const handleRefresh = () => {
-    toast({ title: "กำลังวิเคราะห์ใหม่", description: "กรุณารอสักครู่..." });
-    // ลบ Cache เพื่อให้ useEffect รันการ Ingest และ Summary ใหม่
+    toast({ title: "รีเซ็ตสรุป", description: "กลับไปใช้ข้อมูลตัวอย่าง..." });
+    if (!restaurant) return;
+
+    // clear cached summary (if any)
     localStorage.removeItem(`ai_summary_${restaurant.id}`);
-    localStorage.removeItem(`rag_ingested_${restaurant.id}`);
-    setAiSummary(null);
+
+    // immediately show mock summary
+    if (analysis) {
+      setAiSummary(pickMockSummary(restaurant.name, analysis.totalReviews));
+      setAiIsMock(true);
+    } else {
+      setAiSummary(null);
+      setAiIsMock(false);
+    }
   };
 
-  // ✅ รวมตรรกะ Ingest ข้อมูลเข้า RAG และดึง AI Summary มาไว้ในที่เดียว
   useEffect(() => {
-    let cancelled = false;
+    if (!restaurant || !analysis) return;
 
-    async function run() {
-      // ตรวจสอบความพร้อมของข้อมูล
-      if (!restaurant || !analysis || !evidence) return;
+    const cacheKey = `ai_summary_${restaurant.id}`;
 
-      const ingestKey = `rag_ingested_${restaurant.id}`;
-      const cacheKey = `ai_summary_${restaurant.id}`;
-
-      // 1. ตรวจสอบ Cache: ถ้ามีสรุปเดิมอยู่แล้วให้ดึงมาใช้เลย ไม่ต้องยิง API ใหม่
-      const cached = localStorage.getItem(cacheKey);
-      if (cached) {
-        try {
-          setAiSummary(JSON.parse(cached));
-          // ถึงจะมี cache summary แต่เราควรเช็คเรื่องการ ingest ข้อมูลพื้นฐานด้วย
-          if (localStorage.getItem(ingestKey)) return;
-        } catch {}
-      }
-
-      setAiLoading(true);
+    // 1) if we already have a cached summary -> use it and DO NOT fetch anything
+    const cached = localStorage.getItem(cacheKey);
+    if (cached) {
       try {
-        // 2. ขั้นตอน Ingest: ส่งข้อมูลหลักฐาน (Evidence) เข้าไปเก็บใน Qdrant (ทำครั้งเดียวต่อร้าน)
-        const ingested = localStorage.getItem(ingestKey);
-        if (!ingested) {
-          console.log("🚀 Ingesting evidence to RAG...");
-          // คุณสามารถเลือกได้ว่าจะส่ง evidence (JSON) หรือ summaryText (Text)
-          // แนะนำให้ใช้ฟังก์ชันที่คุณเตรียมไว้ เช่น ingestAnalysisEvidence(restaurant.name, analysis)
-          await ingestEvidence({ title: restaurant.name, evidence });
-          localStorage.setItem(ingestKey, "true");
+        const parsed = JSON.parse(cached);
+        if (hasMeaningfulSummary(parsed)) {
+          setAiSummary(parsed);
+          setAiIsMock(false);
+          return;
         }
-
-        // 3. ขั้นตอน Generate Summary: ถาม AI ให้สรุปผลจากข้อมูลที่เพิ่ง Ingest ไป
-        console.log("🧠 Requesting AI Summary via RAG...");
-        const res = await askChat(SUMMARY_QUESTION, 10);
-
-        if (cancelled) return;
-
-        // 4. จัดการผลลัพธ์: Parse JSON จาก AI
-        const parsed = tryParseJsonAnswer(res.answer || "");
-        const safeSummary = parsed && typeof parsed === "object"
-          ? {
-              overview: String(parsed.overview ?? res.answer ?? ""),
-              issues: Array.isArray(parsed.issues) ? parsed.issues.map(String) : [],
-              strengths: Array.isArray(parsed.strengths) ? parsed.strengths.map(String) : [],
-              meta: {
-                restaurantName: restaurant.name,
-                total: analysis.totalReviews,
-              },
-            }
-          : {
-              overview: res.answer || "ไม่สามารถสรุปข้อมูลได้",
-              issues: [],
-              strengths: [],
-              meta: { restaurantName: restaurant.name, total: analysis.totalReviews },
-            };
-
-        // 5. บันทึกลง State และ Cache
-        setAiSummary(safeSummary);
-        localStorage.setItem(cacheKey, JSON.stringify(safeSummary));
-
-      } catch (e: any) {
-        console.error("❌ RAG/Summary Error:", e);
-        if (cancelled) return;
-        setAiSummary(null);
-      } finally {
-        if (!cancelled) setAiLoading(false);
+      } catch {
+        // ignore broken cache
       }
     }
 
-    run();
-
-    return () => {
-      cancelled = true;
-    };
-  }, [restaurant?.id, analysis?.totalReviews, evidence]); // รันใหม่เมื่อเปลี่ยนร้าน หรือข้อมูลเปลี่ยน
+    // 2) otherwise -> always use mock summary immediately (no backend)
+    setAiSummary(pickMockSummary(restaurant.name, analysis.totalReviews));
+    setAiIsMock(true);
+  }, [restaurant?.id, restaurant?.name, analysis?.totalReviews]);
 
   if (!restaurant || !analysis) {
     return (
@@ -204,9 +203,12 @@ export default function Dashboard() {
   );
 
   const priorityScore = analysis?.priority
-  ? [...analysis.priority.immediate, ...analysis.priority.watchlist, ...analysis.priority.strengths]
-      .reduce((acc, p) => acc + (p.priorityScore ?? 0), 0)
-  : 0;
+    ? [
+        ...analysis.priority.immediate,
+        ...analysis.priority.watchlist,
+        ...analysis.priority.strengths,
+      ].reduce((acc, p) => acc + (p.priorityScore ?? 0), 0)
+    : 0;
 
   const handleTopicClick = (topic: TopicSentiment) => {
     toast({
@@ -252,7 +254,7 @@ export default function Dashboard() {
           <div className="flex items-center gap-2">
             <Button variant="outline" onClick={handleRefresh} className="gap-2">
               <RefreshCw className="w-4 h-4" />
-              วิเคราะห์ใหม่
+              รีเซ็ตสรุป
             </Button>
             <Button
               onClick={handleExport}
@@ -349,6 +351,11 @@ export default function Dashboard() {
             <span className="inline-flex items-center gap-2">
               <Bot className="w-5 h-5" />
               สรุปเชิงลึกจาก AI
+              {aiIsMock && (
+                <span className="ml-2 text-xs px-2 py-0.5 rounded-full border border-border/50 bg-card/40 text-muted-foreground">
+                  ข้อมูลตัวอย่าง
+                </span>
+              )}
             </span>
           }
           subtitle="ข้อแนะนำและแนวทางปรับปรุงจากการวิเคราะห์"
@@ -372,11 +379,8 @@ export default function Dashboard() {
         ) : (
           <GlassCard className="p-6" hover={false}>
             <div className="text-sm text-muted-foreground">
-              {aiLoading
-                ? "AI กำลังสรุปผลจาก RAG..."
-                : "ยังไม่มีสรุปจาก AI (ตรวจสอบ backend / token / tunnel)"}
+              ยังไม่มีสรุป (กำลังเตรียมข้อมูลตัวอย่าง)
             </div>
-
             <AiChatBox evidence={evidence} className="mt-4" />
           </GlassCard>
         )}
